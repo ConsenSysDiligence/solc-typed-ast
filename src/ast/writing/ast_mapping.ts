@@ -284,7 +284,15 @@ class ArrayTypeNameWriter extends ASTNodeWriter {
 
 class MappingTypeNameWriter extends ASTNodeWriter {
     writeInner(node: Mapping, writer: ASTWriter): SrcDesc {
-        return writer.desc("mapping(", node.vKeyType, " => ", node.vValueType, ")");
+        return writer.desc(
+            "mapping(",
+            node.vKeyType,
+            node.keyName ? " " + node.keyName : "",
+            " => ",
+            node.vValueType,
+            node.valueName ? " " + node.valueName : "",
+            ")"
+        );
     }
 }
 
@@ -326,11 +334,66 @@ class FunctionTypeNameWriter extends ASTNodeWriter {
     }
 }
 
+function escapeStringLiteral(value: string): string {
+    let result = '"';
+
+    for (const char of value) {
+        const code = char.codePointAt(0)!;
+
+        if (char === '"') {
+            result += '\\"';
+        } else if (char === "\\") {
+            result += "\\\\";
+        } else if (char === "\n") {
+            result += "\\n";
+        } else if (char === "\r") {
+            result += "\\r";
+        } else if (char === "\t") {
+            result += "\\t";
+        } else if (code >= 0x20 && code <= 0x7e) {
+            result += char;
+        } else {
+            // Solidity only accepts printable ASCII, \xNN and \uNNNN escapes in a plain string literal.
+            for (const byte of Buffer.from(char, "utf8")) {
+                result += "\\x" + byte.toString(16).padStart(2, "0");
+            }
+        }
+    }
+
+    return result + '"';
+}
+
+function escapeUnicodeLiteral(value: string): string {
+    let result = 'unicode"';
+
+    for (const char of value) {
+        const code = char.codePointAt(0)!;
+
+        if (char === '"') {
+            result += '\\"';
+        } else if (char === "\\") {
+            result += "\\\\";
+        } else if (char === "\n") {
+            result += "\\n";
+        } else if (char === "\r") {
+            result += "\\r";
+        } else if (char === "\t") {
+            result += "\\t";
+        } else if (code < 0x20 || code === 0x7f) {
+            result += "\\u" + code.toString(16).padStart(4, "0");
+        } else {
+            result += char;
+        }
+    }
+
+    return result + '"';
+}
+
 class LiteralWriter extends ASTNodeWriter {
     writeInner(node: Literal): SrcDesc {
         if (node.kind === LiteralKind.String) {
             return [
-                node.value === null ? 'hex"' + node.hexValue + '"' : JSON.stringify(node.value)
+                node.value === null ? 'hex"' + node.hexValue + '"' : escapeStringLiteral(node.value)
             ];
         }
 
@@ -339,7 +402,7 @@ class LiteralWriter extends ASTNodeWriter {
         }
 
         if (node.kind === LiteralKind.UnicodeString) {
-            return ['unicode"' + node.value + '"'];
+            return [escapeUnicodeLiteral(node.value)];
         }
 
         let result = node.value;
