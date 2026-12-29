@@ -14,6 +14,16 @@ export class ModernMappingProcessor extends ModernTypeNameProcessor<Mapping> {
         const keyType = reader.convert(raw.keyType, config) as TypeName;
         const valueType = reader.convert(raw.valueType, config) as TypeName;
 
-        return [id, src, typeString, typeIdentifier, keyType, valueType, raw];
+        return [
+            id,
+            src,
+            typeString,
+            typeIdentifier,
+            keyType,
+            valueType,
+            raw,
+            raw.keyName || undefined,
+            raw.valueName || undefined
+        ];
     }
 }

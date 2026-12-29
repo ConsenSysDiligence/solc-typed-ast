@@ -13,6 +13,16 @@ export class Mapping extends TypeName {
      */
     vValueType: TypeName;
 
+    /**
+     * Optional name of the mapping key parameter (Solidity >= 0.8.18).
+     */
+    keyName?: string;
+
+    /**
+     * Optional name of the mapping value parameter (Solidity >= 0.8.18).
+     */
+    valueName?: string;
+
     constructor(
         id: number,
         src: string,
@@ -20,12 +30,16 @@ export class Mapping extends TypeName {
         typeIdentifier: string | undefined,
         keyType: TypeName,
         valueType: TypeName,
-        raw?: any
+        raw?: any,
+        keyName?: string,
+        valueName?: string
     ) {
         super(id, src, typeString, typeIdentifier, raw);
 
         this.vKeyType = keyType;
         this.vValueType = valueType;
+        this.keyName = keyName;
+        this.valueName = valueName;
 
         this.acceptChildren();
     }
